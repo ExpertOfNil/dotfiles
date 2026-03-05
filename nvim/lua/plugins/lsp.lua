@@ -17,7 +17,6 @@ return {
     },
     config = function()
         print('running lsp config...')
-        local nvim_lsp = require('lspconfig')
         local luasnip = require('luasnip')
         local cmp = require('cmp')
         local cmp_lsp = require('cmp_nvim_lsp')
@@ -29,14 +28,6 @@ return {
             cmp_lsp.default_capabilities()
         )
 
-        --nvim_lsp.ols.setup({
-        --    on_attach = function()
-        --        print("ols running...")
-        --    end
-        --})
-
-        nvim_lsp.wgsl_analyzer.setup({})
-
         require('mason').setup({})
         require('mason-lspconfig').setup({
             ensure_installed = {
@@ -46,78 +37,100 @@ return {
                 "zls",
                 "ols",
                 "wgsl_analyzer",
+                "denols",
             },
             handlers = {
-                function(server_name)
-                    nvim_lsp[server_name].setup {
-                        capabilities = capabilities
-                    }
-                end,
-                ["rust_analyzer"] = function()
-                    nvim_lsp.rust_analyzer.setup {
-                        on_attach = function(client, bufnr)
-                            print('rust_analyzer running...')
-                        end,
-                        settings = {
-                            ["rust-analyzer"] = {
-                                checkOnSave = true,
-                                check = { command = "clippy" },
-                            }
-                        }
-                    }
-                end,
-                ["ols"] = function()
-                    nvim_lsp.ols.setup {
-                        on_attach = function(client, bufnr)
-                            print('ols running...')
-                        end,
-                    }
-                end,
-                ["clangd"] = function()
-                    nvim_lsp.clangd.setup {
-                        on_attach = function(client, bufnr)
-                            print('clangd running...')
-                        end,
-                        cmd = {
-                            "clangd",
-                            "--clang-tidy",
-                        },
-                    }
-                end,
-                --["wgsl_analyzer"] = function()
-                --    nvim_lsp.clangd.setup {
-                --        on_attach = function(client, bufnr)
-                --            print('wgsl-analyzer running...')
-                --        end,
-                --        cmd = {
-                --            "wgsl-analyzer",
-                --        },
-                --    }
-                --end,
-                ["denols"] = function()
-                    nvim_lsp.denols.setup {
-                        on_attach = function(client, bufnr)
-                            print('denols running...')
-                        end,
-                        init_options = {
-                            enable = true,
-                            lint = true,
-                            unstable = true,
-                        },
-                        root_dir = require('lspconfig').util.root_pattern("deno.json", "deno.jsonc"),
-                        suggest = {
-                            imports = {
-                                hosts = {
-                                    ["https://deno.land"] = true,
-                                    ["https://jsr.io"] = true,
-                                    ["https://esm.sh"] = true,
-                                },
-                            },
-                        },
-                    }
-                end,
+                function(server_name) end,
             }
         })
+
+        local on_attach = function(client, bufnr)
+            vim.notify(client.name .. ' attached to buffer ' .. bufnr, vim.log.levels.INFO)
+        end
+
+        -- lua_ls
+        vim.lsp.config("lua_ls", {
+            capabilities = capabilities,
+            settings = {
+                Lua = {
+                    diagnostics = {
+                        globals = { 'vim' }
+                    }
+                }
+            },
+            root_markers = { ".luarc.json", "luarc.jsonc", ".git", "lua", "init.lua" },
+        })
+        vim.lsp.enable("lua_ls")
+
+        -- rust_analyzer
+        vim.lsp.config("rust_analyzer", {
+            capabilities = capabilities,
+            on_attach = on_attach,
+            settings = {
+                ["rust-analyzer"] = {
+                    checkOnSave = true,
+                    check = { command = "clippy" },
+                }
+            }
+        })
+        vim.lsp.enable("rust_analyzer")
+
+        -- clangd
+        vim.lsp.config("clangd", {
+            capabilities = capabilities,
+            on_attach = on_attach,
+            cmd = {
+                "clangd",
+                "--clang-tidy",
+            },
+        })
+        vim.lsp.enable("clangd")
+
+        -- ols
+        vim.lsp.config("ols", {
+            capabilities = capabilities,
+            on_attach = on_attach,
+        })
+        vim.lsp.enable("ols")
+
+        -- zls
+        vim.lsp.config("zls", {
+            capabilities = capabilities,
+            on_attach = on_attach,
+        })
+        vim.lsp.enable("zls")
+
+        -- wgsl_analyzer
+        vim.lsp.config("wgsl_analyzer", {
+            capabilities = capabilities,
+            on_attach = on_attach,
+            cmd = {
+                "wgsl-analyzer",
+            },
+        })
+        vim.lsp.enable("wgsl_analyzer")
+
+        -- denols
+        vim.lsp.config("denols", {
+            capabilities = capabilities,
+            on_attach = on_attach,
+            init_options = {
+                enable = true,
+                lint = true,
+                unstable = true,
+            },
+            root_markers = { "deno.json", "deno.jsonc", ".git" },
+            suggest = {
+                imports = {
+                    hosts = {
+                        ["https://deno.land"] = true,
+                        ["https://jsr.io"] = true,
+                        ["https://esm.sh"] = true,
+                    },
+                },
+            },
+        })
+        vim.lsp.enable("denols")
 
         cmp.setup({
             mapping = cmp.mapping.preset.insert({
@@ -132,6 +145,10 @@ return {
             }),
             sources = cmp.config.sources({
                 { name = 'nvim_lsp' },
+                { name = 'luasnip' },
+            }, {
+                { name = 'buffer' },
+                { name = 'path' },
             }),
             snippet = {
                 expand = function(args)
