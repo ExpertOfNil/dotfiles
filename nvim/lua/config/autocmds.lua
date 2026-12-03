@@ -33,6 +33,11 @@ autocmd('LspAttach', {
     group = mygroup,
     callback = function(e)
         local opts = { buffer = e.buf }
+
+        local client = vim.lsp.get_client_by_id(e.data.client_id)
+        if client then
+            vim.notify(client.name .. ' attached to buffer ' .. e.buf, vim.log.levels.INFO)
+        end
         vim.keymap.set("n", "gd", vim.lsp.buf.definition, opts)
         vim.keymap.set("n", "gr", vim.lsp.buf.references, opts)
         vim.keymap.set("n", "K", vim.lsp.buf.hover, opts)
@@ -50,5 +55,26 @@ autocmd({ "BufNewFile", "BufRead" }, {
     pattern = "*.wgsl",
     callback = function()
         vim.bo.filetype = "wgsl"
+    end,
+})
+
+vim.api.nvim_create_user_command('Gitk', function(opts)
+    local cmd = 'git log --graph --oneline --decorate'
+    if opts.args == '--all' then
+        cmd = cmd .. ' --all'
+    elseif opts.args ~= '' then
+        cmd = cmd .. ' ' .. opts.args
+    end
+    vim.cmd('vertical terminal ' .. cmd)
+end, { nargs = '*' })
+
+autocmd("FileType", {
+    group = mygroup,
+    callback = function(args)
+        local ok = pcall(vim.treesitter.start, args.buf)
+        if ok then
+            vim.bo[args.buf].indentexpr =
+            "v:lua.require'nvim-treesitter'.indentexpr()"
+        end
     end,
 })

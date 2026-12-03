@@ -44,10 +44,6 @@ return {
             }
         })
 
-        local on_attach = function(client, bufnr)
-            vim.notify(client.name .. ' attached to buffer ' .. bufnr, vim.log.levels.INFO)
-        end
-
         -- lua_ls
         vim.lsp.config("lua_ls", {
             capabilities = capabilities,
@@ -65,7 +61,6 @@ return {
         -- rust_analyzer
         vim.lsp.config("rust_analyzer", {
             capabilities = capabilities,
-            on_attach = on_attach,
             settings = {
                 ["rust-analyzer"] = {
                     checkOnSave = true,
@@ -78,7 +73,6 @@ return {
         -- clangd
         vim.lsp.config("clangd", {
             capabilities = capabilities,
-            on_attach = on_attach,
             cmd = {
                 "clangd",
                 "--clang-tidy",
@@ -89,21 +83,18 @@ return {
         -- ols
         vim.lsp.config("ols", {
             capabilities = capabilities,
-            on_attach = on_attach,
         })
         vim.lsp.enable("ols")
 
         -- zls
         vim.lsp.config("zls", {
             capabilities = capabilities,
-            on_attach = on_attach,
         })
         vim.lsp.enable("zls")
 
         -- wgsl_analyzer
         vim.lsp.config("wgsl_analyzer", {
             capabilities = capabilities,
-            on_attach = on_attach,
             cmd = {
                 "wgsl-analyzer",
             },
@@ -113,19 +104,29 @@ return {
         -- denols
         vim.lsp.config("denols", {
             capabilities = capabilities,
-            on_attach = on_attach,
             init_options = {
                 enable = true,
                 lint = true,
                 unstable = true,
             },
-            root_markers = { "deno.json", "deno.jsonc", ".git" },
+            root_dir = function(bufnr, on_dir)
+                local root = vim.fs.root(bufnr, {
+                    'deno.json',
+                    'deno.jsonc',
+                    'deno.lock',
+                })
+                if root then
+                    on_dir(root)
+                end
+            end,
             suggest = {
-                imports = {
-                    hosts = {
-                        ["https://deno.land"] = true,
-                        ["https://jsr.io"] = true,
-                        ["https://esm.sh"] = true,
+                deno = {
+                    imports = {
+                        hosts = {
+                            ["https://deno.land"] = true,
+                            ["https://jsr.io"] = true,
+                            ["https://esm.sh"] = true,
+                        },
                     },
                 },
             },
