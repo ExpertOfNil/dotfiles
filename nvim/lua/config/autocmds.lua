@@ -74,7 +74,15 @@ autocmd("FileType", {
         local ok = pcall(vim.treesitter.start, args.buf)
         if ok then
             vim.bo[args.buf].indentexpr =
-            "v:lua.require'nvim-treesitter'.indentexpr()"
+                "v:lua.require'nvim-treesitter'.indentexpr()"
         end
+    end,
+})
+
+autocmd("FileType", {
+    group = mygroup,
+    pattern = "markdown",
+    callback = function(args)
+        vim.bo[args.buf].syntax = "markdown"
     end,
 })
